@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FBI OPERATIONAL DATABASE — RESTRICTED ACCESS</title>
+    <style>
+        :root {
+            --fbi-green: #33ff33;
+            --fbi-dark-green: #004400;
+            --hacker-red: #ff3333;
+            --bg-black: #050505;
+            --terminal-box: #0f0f0f;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-black);
+            color: var(--fbi-green);
+            font-family: 'Courier New', Courier, monospace;
+            padding: 20px;
+            overflow-x: hidden;
+            background-image: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.4) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 4px, 6px 100%;
+            transition: background-color 0.5s ease;
+        }
+
+        body.screen-off {
+            background-color: #000000 !important;
+            background-image: none !important;
+        }
+
+        /* --- BANDEAU WARNING GLITCH --- */
+        #warning-banner {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            background: rgba(255, 0, 0, 0.9);
+            color: black;
+            text-align: center;
+            padding: 12px 0;
+            font-weight: bold;
+            font-size: 1.1rem;
+            letter-spacing: 3px;
+            z-index: 9998;
+            box-shadow: 0 5px 15px rgba(255, 0, 0, 0.5);
+            border-bottom: 3px solid white;
+            text-transform: uppercase;
+        }
+
+        /* --- LIGNES DE GLITCH ROUGES --- */
+        .glitch-line {
+            position: fixed;
+            left: 0;
+            width: 100vw;
+            background: rgba(255, 51, 51, 0.95);
+            box-shadow: 0 0 12px rgba(255, 51, 51, 0.8);
+            z-index: 9997;
+            pointer-events: none;
+        }
+
+        body.glitching-active #main-interface {
+            animation: screen-shake 0.15s infinite;
+            filter: contrast(1.2);
+        }
+
+        @keyframes screen-shake {
+            0% { transform: translate(0, 0) skewX(0deg); }
+            20% { transform: translate(-3px, 1px) skewX(-1deg); }
+            40% { transform: translate(3px, -1px) skewX(2deg); }
+            60% { transform: translate(-1px, -2px) skewX(0deg); }
+            80% { transform: translate(2px, 2px) skewX(1deg); }
+            100% { transform: translate(0, 0) skewX(0deg); }
+        }
+
+        /* --- CONSOLE LOGIN AUTOMATIQUE --- */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #000; z-index: 9999; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; padding: 20px;
+        }
+        .login-box {
+            border: 2px solid var(--fbi-green); padding: 40px; background: var(--terminal-box);
+            width: 100%; max-width: 650px; box-shadow: 0 0 20px var(--fbi-dark-green);
+        }
+
+        /* --- INTERFACE MULTIPAGE --- */
+        #main-interface { display: none; max-width: 1200px; margin: 50px auto 0 auto; }
+        
+        header {
+            border: 2px solid var(--fbi-green); padding: 20px; background: var(--terminal-box);
+            margin-bottom: 20px;
+        }
+        .fbi-header-title { font-size: 1.8rem; font-weight: bold; text-align: center; letter-spacing: 4px; }
+        .fbi-sub { text-align: center; font-size: 0.85rem; color: #fff; opacity: 0.7; margin-top: 5px; }
+        
+        nav { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--fbi-dark-green); padding-bottom: 10px; flex-wrap: wrap; }
+        .nav-tab {
+            background: #111; border: 1px solid var(--fbi-dark-green); color: var(--fbi-green);
+            padding: 10px 20px; cursor: pointer; font-weight: bold; font-family: inherit;
+        }
+        .nav-tab:hover, .nav-tab.active { background: var(--fbi-dark-green); color: #fff; border-color: var(--fbi-green); }
+
+        .page-content { display: none; }
+        .page-content.active { display: block; }
+
+        .file-section { border: 1px solid var(--fbi-dark-green); background: var(--terminal-box); padding: 25px; margin-bottom: 20px; }
+        h2 { font-size: 1.4rem; border-bottom: 2px solid var(--fbi-green); padding-bottom: 5px; margin-bottom: 15px; text-transform: uppercase; }
+        h3 { margin: 20px 0 8px 0; color: #fff; border-left: 3px solid var(--fbi-green); padding-left: 10px; text-transform: uppercase; font-size: 1.1rem; }
+        h4 { margin: 15px 0 5px 0; color: #33ff33; font-size: 1rem; text-transform: uppercase; }
+        p { margin-bottom: 12px; text-align: justify; font-size: 0.95rem; line-height: 1.5; }
+        ul { list-style: none; margin-left: 20px; margin-bottom: 15px; }
+        ul li { margin-bottom: 6px; font-size: 0.95rem; }
+        ul li::before { content: "▪ "; color: var(--fbi-green); }
+
+        .id-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .id-table td { padding: 10px; border: 1px solid var(--fbi-dark-green); font-size: 0.9rem; vertical-align: top; }
+        .id-table td.label { font-weight: bold; width: 30%; background: rgba(0, 68, 0, 0.25); color: #fff; }
+
+        .corrupted-text { color: var(--hacker-red) !important; font-weight: bold; }
+        
+        /* --- LOGS INTERCEPTIONS STYLE --- */
+        .log-box {
+            background: #080808; border: 1px dashed #225522; padding: 15px; margin: 15px 0;
+            font-size: 0.85rem; max-height: 400px; overflow-y: auto;
+        }
+        .log-line { margin-bottom: 12px; line-height: 1.5; }
+        .log-shad { color: #55ff55; font-weight: bold; }
+        .log-amelysa { color: #55ccff; font-weight: bold; }
+        .log-viper { color: #ff55ff; font-weight: bold; }
+        .log-meta { color: #aaa; font-style: italic; font-size: 0.8rem; margin-bottom: 10px; border-bottom: 1px solid #225522; padding-bottom: 5px; }
+
+        /* --- MULTIMÉDIA OVERRIDE --- */
+        #rose-override {
+            position: fixed; top:0; left:0; width:100vw; height:100vh; background:#050000;
+            z-index: 10000; display: none; flex-direction: column; justify-content: center;
+            align-items: center; color: var(--hacker-red); text-align: center; padding: 30px;
+        }
+        .rose-msg { font-size: 1.6rem; letter-spacing: 2px; margin-bottom: 25px; font-weight: bold; text-transform: uppercase; min-height: 40px; max-width: 850px; line-height: 1.4; }
+        
+        .rose-ascii {
+            font-size: 8px; line-height: 1.2; color: var(--hacker-red); margin-bottom: 25px;
+            white-space: pre; font-family: monospace; transition: opacity 2s ease, color 2s ease;
+        }
+        .rose-ascii.fading { opacity: 0.1; color: #330505; }
+
+        .shutdown-container {
+            display: none; flex-direction: column; justify-content: center; align-items: center;
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000;
+            z-index: 10001; color: #fff;
+        }
+
+        .crt-off { animation: crt-shutdown 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+        @keyframes crt-shutdown {
+            0% { transform: scaleY(1) scaleX(1); filter: brightness(1); }
+            50% { transform: scaleY(0.01) scaleX(1); filter: brightness(3); }
+            100% { transform: scaleY(0) scaleX(0); filter: brightness(10); opacity: 0; }
+        }
+
+        .no-signal {
+            display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #000; z-index: 10002; color: var(--hacker-red); justify-content: center; align-items: center;
+            font-size: 1.5rem; letter-spacing: 6px; font-weight: bold; text-shadow: 0 0 10px rgba(255, 51, 51, 0.6);
+        }
+
+        .no-signal-footer {
+            position: absolute; bottom: 25px; left: 25px; text-align: left;
+            font-size: 0.75rem; color: #400a0a; font-family: monospace; line-height: 1.3;
+            letter-spacing: 1px; font-weight: normal;
+        }
+        .vulture-footer-ascii {
+            font-size: 6px; line-height: 1; white-space: pre; margin-bottom: 5px; color: #300808;
+        }
+
+        .blink { animation: blinker 1s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <!-- WARNING BANNER -->
+    <div id="warning-banner" class="blink">
+        ⚠️ WARNING: EXTERNAL INTRUSION DETECTED — CORRUPTION IN PROGRESS ⚠️
+    </div>
+
+    <!-- CONSOLE INITIALIZATION -->
+    <div id="login-screen">
+        <div class="login-box">
+            <p style="color: #aaa; margin-bottom: 10px;">> CONSOLE INTRANET FBI v9.21 — REQUÊTE DE SÉCURITÉ STRATÉGIQUE...</p>
+            <p id="type-terminal" style="min-height: 180px; margin-bottom: 20px; font-size: 0.9rem; line-height: 1.5;"></p>
+            <p id="login-status" class="blink" style="color: yellow; display: none;">DOUBLE FLUX VALIDE : AGENTS SHAD & AMELYSA SYNCHRONISÉS. ACCÈS INTERFACÉ ET ACTIVATION AUDIO TRACEUR...</p>
+        </div>
+    </div>
+
+    <!-- INTERFACE PRINCIPALE -->
+    <div id="main-interface">
+        <header id="fbi-banner">
+            <div class="fbi-header-title">FEDERAL BUREAU OF INVESTIGATION</div>
+            <div class="fbi-sub">DATABASE REPOSITORY // CONCURRENT LOGINS ACTIVE: AGENT SHAD (ID: L_SHAD_8820) | AGENT AMELYSA (ID: A_SURE_9931)</div>
+        </header>
+
+        <nav>
+            <button class="nav-tab active" onclick="switchPage('vulture')">DOSSIER: VULTURE</button>
+            <button class="nav-tab" onclick="switchPage('viper')">CIBLE: VULTURE (COMPLET)</button>
+            <button class="nav-tab" onclick="switchPage('ghost')">CIBLE: GHOST (COMPLET)</button>
+            <button class="nav-tab" onclick="switchPage('logistique')">FLOTTE ENTIÈRE</button>
+            <button class="nav-tab" onclick="switchPage('conversations')" style="color: #55ccff; border-color: #224455;">INTERCEPTIONS RÉSEAU (AUDIO)</button>
+        </nav>
+
+        <!-- ================= PAGE 1 : DOSSIER VULTURE ================= -->
+        <div id="page-vulture" class="page-content active">
+            <section class="file-section">
+                <h2>DOSSIER CONFIDENTIEL — « VULTURE »</h2>
+                <table class="id-table">
+                    <tr><td class="label">Classification</td><td class="sensitive-data">Organisation clandestine non identifiée</td></tr>
+                    <tr><td class="label">Statut global</td><td style="color: yellow; font-weight: bold;">ACTIVE</td></tr>
+                    <tr><td class="label">Niveau de menace</td><td class="sensitive-data">Élevé</td></tr>
+                    <tr><td class="label">Origine</td><td class="sensitive-data">Inconnue</td></tr>
+                </table>
+
+                <h3>Aperçu</h3>
+                <p class="sensitive-data">« Vulture » est le nom attribué par les autorités à une organisation criminelle dont l’existence même reste difficile à prouver. Aucun membre identifié, aucune hiérarchie connue, aucune revendication officielle. Le groupe apparaît brièvement lors d'opérations ciblées puis disparaît sans laisser de signature claire.</p>
+
+                <h3>Objectifs présumés</h3>
+                <ul class="sensitive-data">
+                    <li>Acquisition de ressources financières.</li>
+                    <li>Interception de biens à forte valeur.</li>
+                    <li>Attaques ciblées contre des institutions financières.</li>
+                    <li>Développement d'un réseau économique parallèle.</li>
+                    <li>Maintien d'une invisibilité quasi totale.</li>
+                    <li>Contrôle d'un ou plusieurs laboratoires de drogue.</li>
+                </ul>
+                <p class="sensitive-data"><em>Note :</em> Aucune motivation politique, religieuse ou idéologique n'a été identifiée.</p>
+
+                <h3>Activités connues ou supposées</h3>
+                <h4>Opérations financières</h4>
+                <p class="sensitive-data">Vulture serait impliqué dans diverses activités destinées à alimenter ses ressources : récupération d'actifs à forte valeur, financement d'opérations clandestines et gestion de fonds dont l'origine reste inconnue.</p>
+                
+                <h4>Prêts financiers clandestins</h4>
+                <p class="sensitive-data">Plusieurs rapports évoquent l'existence d'un système de prêts privés contrôlé indirectement par Vulture. Ses caractéristiques présumées incluent un accès rapide aux fonds, des procédures minimales, des conditions variables selon le profil du bénéficiaire et un réseau d'intermédiaires difficile à identifier. Cette activité constituerait l'une des principales sources de revenus du groupe.</p>
+
+                <h4>Convois de cargaison</h4>
+                <p class="sensitive-data">Vulture serait impliqué dans l'organisation et la protection de convois destinés au transport de cargaisons illicites, principalement des stupéfiants. Ces opérations se dérouleraient selon un protocole strict : acheminement discret, escorte armée et routes variables afin d'éviter toute interception. La marchandise transiterait entre plusieurs points de distribution soigneusement sélectionnés. Aucun membre du convoi ne connaîtrait l'intégralité du trajet, limitant ainsi les risques de compromission en cas d'arrestation.</p>
+
+                <h4>Mercenariat</h4>
+                <p class="sensitive-data">Contrairement à d'autres organisations, Vulture ne chercherait pas mener des conflits. Le groupe proposerait ses services à des clients soigneusement sélectionnés pour la protection discrète, l'escorte spécialisée, la récupération de biens ou d'informations, et des missions ponctuelles à haut risque. Les contrats seraient strictement motivés par l'intérêt financier.</p>
+
+                <h3>Structure & Doctrine</h3>
+                <p class="sensitive-data">Les analystes estiment que Vulture fonctionne sous forme de cellules autonomes caractérisées par une compartimentation extrême, des informations limitées au strict nécessaire, et un contact réduit entre les équipes. Une direction centrale est supposée mais n'a jamais été observée. La disparition ou l'arrestation d'un membre n'affecterait que très peu l'ensemble du réseau.</p>
+                <p class="sensitive-data">La doctrine repose sur trois piliers : <strong>Discrétion</strong> (ne jamais attirer l'attention), <strong>Efficacité</strong> (résultats maximaux avec un minimum de moyens) et <strong>Détachement</strong> (aucune guerre personnelle, aucune idéologie, aucune loyauté permanente en dehors du contrat).</p>
+                
+                <h3>Réputation</h3>
+                <p class="sensitive-data">Dans les milieux criminels comme dans certains rapports de renseignement, Vulture est davantage considéré comme une légende que comme une organisation identifiable. On le décrit comme : <em>« Une ombre qui apparaît lorsque quelque chose de précieux disparaît. »</em> Sa force ne résiderait pas dans son nombre ou son armement, mais dans son anonymat. Aucune autorité n'est parvenue à établir une liste de membres, une chaîne de commandement ou une base d'opérations permanente.</p>
+            </section>
+        </div>
+
+<!-- ================= PAGE 2 : CIBLE VULTURE AU COMPLET ================= -->
+        <div id="page-viper" class="page-content">
+            <section class="file-section" style="border-color: var(--hacker-red);">
+                <h2 style="color: #ff5555;">DOSSIER NIVEAU NOIR — ORGANISATION « VULTURE »</h2>
+                <table class="id-table">
+                    <tr><td class="label">Désignation interne</td><td class="sensitive-data">VULTURE</td></tr>
+                    <tr><td class="label">Nature</td><td class="sensitive-data">Organisation criminelle clandestine à structure cellulaire</td></tr>
+                    <tr><td class="label">Zone d'opération</td><td class="sensitive-data">San Andreas — Extension nationale présumée</td></tr>
+                    <tr><td class="label">Date de première détection</td><td class="sensitive-data">Inconnue — Estimée à plusieurs années</td></tr>
+                    <tr><td class="label">Membres identifiés</td><td class="sensitive-data">0 membre formellement confirmé</td></tr>
+                    <tr><td class="label">Niveau de menace</td><td style="background: var(--hacker-red); color: black; font-weight: bold; text-align: center;">CRITIQUE</td></tr>
+                </table>
+
+                <h3>I — Genèse : Une Organisation Sans Visage</h3>
+                <p class="sensitive-data">Vulture n'est pas né d'un coup d'éclat, d'une guerre de gangs ou d'une déclaration publique. Il est né dans le silence. Les premières traces de son existence ne sont pas des arrestations, des témoignages ou des preuves matérielles — ce sont des absences. Des opérations qui auraient dû laisser des témoins et n'en ont laissé aucun. Des transactions financières dont l'origine reste introuvable. Des livraisons qui ont disparu sans que personne ne soit jamais retrouvé. Le FBI a mis plusieurs années à comprendre qu'il ne cherchait pas un gang classique, mais quelque chose d'entièrement différent : une infrastructure.</p>
+                <p class="sensitive-data">Le nom « Vulture » a été attribué en interne par les analystes du Bureau — non pas parce que l'organisation se l'est donné, mais parce que son mode opératoire ressemble à celui d'un charognard : elle n'attaque pas frontalement. Elle attend. Elle observe. Elle intervient lorsque les autres ont déjà commis leurs erreurs, et récupère ce qui reste. Proprement. Efficacement. Sans laisser de traces.</p>
+
+                <h3>II — Structure Présumée : L'Architecture de l'Invisible</h3>
+                <p class="sensitive-data">Les analystes s'accordent sur un point : Vulture ne fonctionne pas comme une organisation criminelle traditionnelle. Il n'y a pas de territoire revendiqué, pas de couleurs, pas de rassemblements visibles. La structure serait organisée en cellules autonomes hermétiquement cloisonnées. Chaque cellule opère de façon indépendante, sans connaissance des autres. Aucun membre ne connaîtrait l'intégralité du réseau. En cas d'arrestation, le dommage est donc localisé, maîtrisé, sans effet domino.</p>
+                <p class="sensitive-data">Au sommet de cette architecture — si tant est qu'un sommet existe — se trouverait une direction fantôme. Aucun visage, aucun nom, aucune signature. Les ordres transitent par des intermédiaires successifs dont le nombre et l'identité varient à chaque opération. Les analystes ont baptisé ce nœud central <strong>Le Zéro</strong> — car il est à la fois le point de départ et le point mort de toute enquête.</p>
+
+                <h3>III — Membres Clés : Des Ombres Parmi les Ombres</h3>
+                <p class="sensitive-data">À ce jour, aucun membre de Vulture n'a été formellement identifié ni inculpé en lien direct avec l'organisation. Plusieurs individus gravitent cependant dans l'orbite des enquêtes sans qu'aucune preuve suffisante n'ait permis d'établir un lien formel. Parmi les profils récurrents dans les rapports de surveillance :</p>
+                <ul class="sensitive-data">
+                    <li><strong>Profil dit « L'Architecte » :</strong> Individu présumé responsable de la planification des opérations. Jamais observé directement sur le terrain. Communique exclusivement via canaux chiffrés. Sexe, âge et nationalité indéterminés.</li>
+                    <li><strong>Profil dit « Le Fantôme » :</strong> Opérateur terrain de haut niveau. Associé à plusieurs disparitions inexpliquées de biens à forte valeur. Décrit comme méthodique, discret, sans profil émotionnel exploitable. Aucune photo confirmée.</li>
+                    <li><strong>Profil dit « Le Banquier » :</strong> Présumé gestionnaire des flux financiers de l'organisation. Les transferts associés transitent par au moins sept pays différents avant toute traçabilité.</li>
+                    <li><strong>Profil dit « L'Intermédiaire » :</strong> Facilite les contacts entre Vulture et ses clients externes. Serait capable d'opérer dans des milieux légaux sans éveiller de soupçons. Identité inconnue.</li>
+                </ul>
+                <p class="sensitive-data"><em>Note analytique :</em> Ces profils sont des constructions théoriques basées sur les patterns d'opération observés. Ils peuvent correspondre à une seule personne, à plusieurs, ou ne pas exister sous cette forme. Vulture pourrait tout aussi bien fonctionner sans rôles fixes.</p>
+
+                <h3>IV — Opérations Passées Notables</h3>
+                <h4>Opération Corbeau Blanc — Année N-3</h4>
+                <p class="sensitive-data">Disparition inexpliquée d'un convoi de transport sécurisé transportant des actifs financiers estimés à plusieurs millions de dollars entre deux points de transit du comté de Blaine. Aucun affrontement, aucun mort, aucun témoin. Le convoi a simplement cessé d'exister entre deux balises GPS. L'enquête a été classée sans suite faute de pistes exploitables. Les analystes attribuent cette opération à Vulture avec un niveau de confiance de 78%.</p>
+                <h4>Affaire des Entrepôts du Port Sud — Année N-2</h4>
+                <p class="sensitive-data">Trois entrepôts portuaires appartenant à des organisations criminelles concurrentes ont été vidés de leur contenu en l'espace d'une nuit. Aucun système d'alarme déclenché, aucune caméra fonctionnelle au moment des faits, aucun employé présent. Les propriétaires, eux-mêmes en dehors de la loi, n'ont jamais déposé plainte. Le mode opératoire — précision chirurgicale, absence totale de trace — correspond aux standards attribués à Vulture.</p>
+                <h4>Réseau de Prêts Clandestins — Actif</h4>
+                <p class="sensitive-data">Depuis au moins dix-huit mois, plusieurs individus interrogés dans des affaires distinctes ont évoqué l'existence d'un réseau de financement privé opérant en dehors de tout cadre légal. Fonds disponibles rapidement, conditions opaques, aucun contrat écrit. Les refus de remboursement semblent ne jamais donner lieu à de la violence directe — les débiteurs défaillants se retrouvent simplement dans des situations où leurs activités deviennent soudainement impossibles à poursuivre. Aucun lien direct avec Vulture n'a pu être établi. La coïncidence méthodologique est cependant frappante.</p>
+
+                <h3>V — Doctrine Opérationnelle</h3>
+                <p class="sensitive-data">Au fil des enquêtes, les analystes ont tenté de reconstituer la philosophie opérationnelle de Vulture. Trois principes semblent structurer chacune de ses interventions :</p>
+                <ul class="sensitive-data">
+                    <li><strong>Économie de moyens :</strong> Vulture n'utilise jamais plus de ressources que nécessaire. Chaque opération est calibrée au minimum vital. Pas d'excès, pas de démonstration de force gratuite.</li>
+                    <li><strong>Imperméabilité :</strong> Aucune opération ne doit permettre de remonter à une autre. Chaque action est une île. L'ensemble ne forme un archipel que pour ceux qui savent déjà où regarder.</li>
+                    <li><strong>Réputation sans identité :</strong> Vulture est connu dans les milieux criminels sans que personne ne sache réellement ce qu'il est. Sa réputation est son armure. On ne s'attaque pas à ce qu'on ne peut pas nommer.</li>
+                </ul>
+
+                <h3>VI — Ce Que Nous Ne Savons Pas</h3>
+                <p class="sensitive-data">L'honnêteté analytique impose de l'admettre : nous ignorons plus de choses sur Vulture que nous n'en connaissons. Nous ne savons pas combien de personnes composent réellement l'organisation. Nous ne savons pas si elle est dirigée par un individu ou par un collectif. Nous ne savons pas si ce que nous observons représente la totalité de ses activités ou seulement la partie qu'elle a décidé de nous laisser voir. Nous ne savons pas si Vulture est en expansion, en consolidation, ou en retrait stratégique.</p>
+                <p class="sensitive-data">Ce que nous savons, en revanche, c'est qu'à chaque fois que le Bureau a cru s'en approcher, quelque chose a changé. Une route différente. Un intermédiaire différent. Un silence différent. Comme si l'organisation savait exactement jusqu'où nous avions avancé — et reculait d'un pas précis.</p>
+                <p class="sensitive-data" style="font-style: italic; color: #fff;"><em>Note finale — Analyste Principal, Cellule Tactique :</em> « Vulture n'est pas une organisation que l'on démantèle. C'est une idée que l'on tente de comprendre. Et les idées, contrairement aux hommes, n'ont pas de point de vulnérabilité. »</p>
+            </section>
+        </div>
+
+                <!-- ================= PAGE 3 : TARGET GHOST AU COMPLET ================= -->
+        <div id="page-ghost" class="page-content">
+            <section class="file-section">
+                <h2>DOSSIER DE PERSONNAGE — LÉON « GHOST » FIGUEIREDO</h2>
+                <table class="id-table">
+                    <tr><td class="label">Nom complet</td><td class="sensitive-data">Léon Figueiredo</td></tr>
+                    <tr><td class="label">Surnoms</td><td class="sensitive-data">Ghost · Cowboy · Red</td></tr>
+                    <tr><td class="label">Origine</td><td class="sensitive-data">Portugais-Américain</td></tr>
+                    <tr><td class="label">Âge / Taille</td><td class="sensitive-data">30 ans / 1m88</td></tr>
+                    <tr><td class="label">Physique</td><td style="color: yellow; font-weight: bold;">Jamais démasqué — Impossible à identifier</td></tr>
+                </table>
+
+                <h3>Chapitre I — Les Racines</h3>
+                <p class="sensitive-data">Léon est né dans les bas-fonds de Vespucci Beach, fils d'un docker portugais alcoolique et d'une mère absente. Très tôt livré à lui-même dans les ruelles, il apprend la survie avant même l'adolescence : pickpocket, petite revente, coups bas. Ce qui le distingue des autres gamins de sa rue, c'est son sang-froid déconcertant. Il ne panique jamais. Il observe, il attend, il frappe au bon moment. Les gens du quartier commencent à l'appeler Ghost — non pas parce qu'il se planque, mais parce qu'on ne le voit jamais venir.</p>
+                <p class="sensitive-data">Le surnom Cowboy vient plus tard, quand ses associés remarquent son attirance pour les armes longues et sa façon de marcher dans une pièce comme s'il en était déjà le propriétaire. Quant à Red — c'est sa chevelure rousse dense, rare dans le milieu, qui lui vaut ce troisième alias. Trois surnoms pour un seul homme : un luxe que seuls les gens qui comptent peuvent se permettre.</p>
+
+                <h3>Chapitre II — La Trahison</h3>
+                <p class="sensitive-data">À ses débuts dans le milieu organisé, Léon intègre un groupe de mid-level opérant sur les docks et les entrepôts du port de LS. Il monte vite dans la hiérarchie — trop vite pour certains. Il devient indispensable : planification des coups, gestion des tensions internes, contacts avec les revendeurs. Mais son ascension dérange. Le chef de groupe, un homme du nom de Marcos Vael, decides de l'éliminer discrètement plutôt que de le voir prendre sa place. Lors d'un coup monté censé être "une livraison de routine", Léon se retrouve seul face aux fédéraux — ses équipiers se sont évaporés. Piégé, trahi, livré. Il s'en sort de justesse grâce à un avocat corrompu et quelques semaines en détention provisoire. Aucune preuve suffisante. Relâché. Il ne dit rien. Il n'explose pas. Il disparaît pendant deux mois. Personne ne sait ce qui s'est passé pendant ces deux mois. Ce que l'on sait, c'est que Marcos Vael n'a plus jamais refait surface.</p>
+
+                <h3>Chapitre III — La Construction</h3>
+                <p class="sensitive-data">À sa sortie de l'ombre, Léon tire une leçon fondamentale : on ne doit jamais dépendre de la loyauté des autres. On la construit, ou on s'en passe. Il fonde son propre gang — une structure petite, verticale, brutalement efficace. Il en est le Lead incontesté, avec des règles simples : pas de bavardage, pas d'ego, pas de deuxième chance. Le groupe tourne bien pendant un temps, mais Léon réalise rapidement qu'il s'est entouré de soldats, pas d'architectes. Des exécutants sans vision long terme. Il dissout le groupe. Recommence. Teste des profils différents. Plusieurs petites cellules naissent et meurent sous sa direction — pas par échec, mais parce qu'il n'est jamais pleinement satisfait. Il cherche quelque chose de précis, sans pouvoir encore le nommer. Il commence à se faire une réputation discrète mais solide dans le milieu : quelqu'un de fiable, de froid, de méthodique. Quelqu'un qu'on appelle quand les autres ont merdé. Un fixeur autant qu'un leader.</p>
+
+                <h3>Traits de caractère & Compétences</h3>
+                <p class="sensitive-data">Froid sous pression (il devient plus calme quand la situation empire), loyal envers les structures plutôt que les individus, il ne pardonne jamais la trahison par principe. Il use de peu de mots, mais possède un poids lourd lors des prises de parole.</p>
+                <ul class="sensitive-data">
+                    <li><strong>Planification d'opérations :</strong> Expert [██████████]</li>
+                    <li><strong>Gestion de crise :</strong> Expert [██████████]</li>
+                    <li><strong>Discrétion / Effacement :</strong> Expert [██████████]</li>
+                    <li><strong>Négociation / Intimidation :</strong> Avancé [█████████░]</li>
+                    <li><strong>Combat rapproché :</strong> Confirmé [████████░░]</li>
+                </ul>
+                <p class="sensitive-data" style="font-style: italic; color: #fff;">« Je ne fais pas confiance aux gens. Je fais confiance à ce qu'ils ont à perdre. » — Léon Figueiredo</p>
+            </section>
+        </div>
+
+        <!-- ================= PAGE 4 : LA FLOTTE ENTIÈRE ================= -->
+        <div id="page-logistique" class="page-content">
+            <section class="file-section">
+                <h2>LOGISTIQUE GLOBALE — INVENTAIRE DE LA FLOTTE DE VULTURE</h2>
+                <p class="sensitive-data">Données confirmées par la surveillance et l'analyse de déploiement des modules tactiques de Vulture sur le terrain.</p>
+
+                <h3>Supreme Commandement</h3>
+                <ul class="sensitive-data">
+                    <li><strong>2 × Paragon R :</strong> Véhicules de protection ou d'extraction prioritaire haute performance.</li>
+                    <li><strong>2 × Baller Sport :</strong> Transport rapide de l'état-major avec configurations de sécurité discrètes.</li>
+                    <li><strong>1 × Duke O'Death :</strong> Véhicule de commandement blindé lourd.</li>
+                </ul>
+
+                <h3>Équipe Alpha (Intervention & Force)</h3>
+                <ul class="sensitive-data">
+                    <li><strong>2 × Buffalo STX :</strong> Unités principales d'intervention rapide équipées de modifications technologiques.</li>
+                    <li><strong>1 × Kamacho :</strong> Véhicule bélier tout-terrain lourd utilisé pour forcer le passage ou dégager des axes.</li>
+                </ul>
+
+                <h3>Équipe Bravo (Interception & Reconnaissance)</h3>
+                <ul class="sensitive-data">
+                    <li><strong>2 × Ocelot Pariah :</strong> Intercepteurs de haute traque routière capables de distancer la majorité des interceptions policières.</li>
+                    <li><strong>2 × Hakuchou Drag :</strong> Motocyclettes d'éclairage rapide et de surveillance furtive des convois.</li>
+                </ul>
+
+                <h3>Équipe Charlie (Soutien & Logistique Tout-Terrain)</h3>
+                <ul class="sensitive-data">
+                    <li><strong>1 × Guardian :</strong> Plateforme utilitaire lourde tout-terrain.</li>
+                    <li><strong>2 × Caracara 4x4 :</strong> Unités de soutien tactique et de couverture arrière en milieu difficile.</li>
+                </ul>
+
+                <h3>Équipe Delta (Infiltration Rapide)</h3>
+                <ul class="sensitive-data">
+                    <li><strong>2 × Itali RSX :</strong> Véhicules de sport d'une rapidité extrême pour la fuite ou l'infiltration instantanée.</li>
+                    <li><strong>2 × Sunrise :</strong> Berlines d'apparence standard utilisées pour se fondre totalement dans le trafic urbain.</li>
+                </ul>
+            </section>
+        </div>
+
+        <!-- ================= PAGE 5 : ONGLET CONVERSATIONS (NOUVEAU) ================= -->
+        <div id="page-conversations" class="page-content">
+            <section class="file-section" style="border-color: #225577;">
+                <h2>INTERCEPTIONS AUDIO / SESSIONS RÉSEAU FLUX SÉCURISÉ</h2>
+                <p class="sensitive-data">Flux audio enregistrés via la cellule de crise cyber-forensics du FBI. Synchronisation bilatérale des terminaux de Shad et Amelysa.</p>
+
+                <div class="log-box sensitive-data">
+                    <div class="log-meta">[INTERCEPTION AUDIO DIRECTE — RÉF #A-8219 — LOCALISATION SECRÈTE]</div>
+                    <div class="log-line"><span class="log-shad">AGENT SHAD :</span> Je sais ce que tu prépares avec la flotte de commandement à Los Santos, Ghost. Les Paragon R et la Jubilee sont sous surveillance constante. Tu ne sortiras aucun actif de la zone.</div>
+                    <div class="log-line"><span class="log-viper">GHOST :</span> Mon cher Shad... Tu penses toujours en termes de barrières physiques. Si mes véhicules bougent, c'est que j'ai déjà acheté les hommes censés fermer les routes. Ne sois pas si prévisible.</div>
+                    <div class="log-line"><span class="log-amelysa">AGENTE AMELYSA :</span> Shad, j'écoute le canal. Ne la laisse pas t'occuper l'esprit, je trace ses paquets de données IP... Attends, la signature saute d'un serveur de rebond à l'autre entre Monaco et Tokyo, c'est instable !</div>
+                    <div class="log-line"><span class="log-viper">GHOST :</span> (Rires) Bien essayé, Agente Amelysa. Vos pare-feux fédéraux ont dix ans de retard. Restez en ligne tous les deux, le spectacle commence bientôt.</div>
+                </div>
+
+                <div class="log-box sensitive-data">
+                    <div class="log-meta">[FLUX SOMBRE TRACÉ — RÉF #A-9411 — SCRIPT RED ROSE INJECTÉ]</div>
+                    <div class="log-line"><span class="log-viper">GHOST :</span> Tu t'entêtes à vouloir démanteler Vulture. Tu devrais plutôt te demander pourquoi tes supérieurs ferment les yeux sur mes activités de Shadow Banking depuis trois ans. Tu es seul dans ton Bureau, Agent Shad.</div>
+                    <div class="log-line"><span class="log-shad">SHAD :</span> Peu m'importe qui protège tes arrières à Washington. Ma mission s'arrête quand toi et Figueiredo serez hors d'état de nuire. J'ai ton dossier complet sous les yeux.</div>
+                    <div class="log-line"><span class="log-amelysa">AGENTE AMELYSA :</span> Attention Shad ! Je détecte un script dormant injecté directement via sa ligne de communication. Déconnecte ton terminal immédiatement ! C'est une structure Red Rose ! Elle remonte nos flux !</div>
+                    <div class="log-line"><span class="log-viper">GHOST :</span> Trop tard. Ce dossier n'est qu'un conte pour enfants que vous avez été autorisés à compiler. Quand la Red Rose fleurira sur vos terminaux, il ne restera rien de vos certitudes. Enjoy the music.</div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- FORMAT FINAL DE DESTRUCTION INTERFACE -->
+    <div id="rose-override">
+        <div class="rose-ascii" id="rose-flower">
+          ______
+       .-"      "-.
+      /  _   _  \  \
+     |  / \ / \  |  |
+     |  \_/ \_/  |  |
+      \    _    /  /
+       '-.____.-' /
+         ((   ))_/
+          ||_//
+         /  _/
+        /  /
+       /  /
+      |  /
+       \/
+        </div>
+        <div class="rose-msg" id="rose-typing-msg"></div>
+    </div>
+
+    <!-- SHUTDOWN SCREEN -->
+    <div class="shutdown-container" id="shutdown-layer">
+        <div style="font-size: 1rem; margin-bottom: 10px;">[CRITICAL] POWER SUPPLY COUPLING SEVERED...</div>
+        <div style="font-size: 0.9rem; color: #666;">SYSTEM SHUTTING DOWN</div>
+    </div>
+
+    <!-- NO SIGNAL LAYER -->
+    <div class="no-signal" id="nosignal-layer">
+        [ NO SIGNAL ]
+        <div class="no-signal-footer">
+            <div class="vulture-footer-ascii">
+   \     /
+    \___/
+   (  o o )
+   (  =v=  )
+    --m-m--
+            </div>
+            <div>MALWARE: RED ROSE v4.7</div>
+            <div style="font-style: italic; margin-top: 2px; color: #600c0c;">There Watching all of us</div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        const TIME_GLITCH_START = 150000; // 2m 30s
+        const TIME_BEFORE_HACK = 300000;   // 5m 00s
+
+        const textLines = [
+            "CONNECTING TO FBI INTRANET CENTRAL NODES...",
+            "ESTABLISHING SECURE PORT HANDSHAKE...",
+            "USER STATUS DETECTED: Special_Agent_Shad [ID: L_SHAD_8820]",
+            "WARNING: PARALLEL DISPATCH REQUEST DETECTED...",
+            "INCOMING CREDENTIALS: Special_Agent_Amelysa [ID: A_SURE_9931]",
+            "SYS_LOG: Agent Amelysa accesses cyber-forensics module on current target.",
+            "SYNCHRONIZING REPOSITORY ACCESS FOR TWO OPERATORS...",
+            "DECRYPTING MUTUAL CREDENTIAL KEYS...",
+            "ACCESS CONFIGURATION: GRANTED // SHARED DECRYPTED ENVIRONMENT",
+            "INITIALIZING AUDIO SURVEILLANCE FEED [BACKGROUND AUDIO PROTOCOL ACTIVE]..."
+        ];
+        let lineIdx = 0, charIdx = 0;
+        const termElement = document.getElementById("type-terminal");
+
+        // --- MOTEUR AUDIO SYNTHÉTISEUR (STYLE X-FILES / SYNTH SOMBRE) ---
+        let audioCtx = null;
+        let ambientOsc = null;
+        let ambientGain = null;
+        let modulationOsc = null;
+
+        function startAmbientMusic() {
+            try {
+                // Initialisation de l'API Web Audio native
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Oscillateur de base (Nappe de fond très basse)
+                ambientOsc = audioCtx.createOscillator();
+                ambientGain = audioCtx.createGain();
+                
+                // Type de signal : triangle pour une onde sourde et mystérieuse
+                ambientOsc.type = 'triangle';
+                ambientOsc.frequency.setValueAtTime(75, audioCtx.currentTime); // Basse fréquence sourde (Ré#)
+                
+                // Oscillateur de modulation (Création de l'effet d'instabilité lancinante type X-Files)
+                modulationOsc = audioCtx.createOscillator();
+                let modulationGain = audioCtx.createGain();
+                
+                modulationOsc.type = 'sine';
+                modulationOsc.frequency.setValueAtTime(0.2, audioCtx.currentTime); // LFO très lent (0.2 Hz)
+                modulationGain.gain.setValueAtTime(3, audioCtx.currentTime); // Intensité de la variation (pitch drift)
+                
+                // Connexions des nœuds audio
+                modulationOsc.connect(modulationGain);
+                modulationGain.connect(ambientOsc.frequency);
+                
+                // Volume global de la musique (discret pour rester immersif)
+                ambientGain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                
+                ambientOsc.connect(ambientGain);
+                ambientGain.connect(audioCtx.destination);
+                
+                // Lancement de la nappe musicale
+                ambientOsc.start();
+                modulationOsc.start();
+                
+                // Ajout d'une mélodie minimaliste aléatoire aiguë en arrière-plan toutes les 6 secondes
+                setInterval(playMysteriousDissonance, 6000);
+
+            } catch (e) {
+                console.log("AudioContext bloqué ou non supporté : ", e);
+            }
+        }
+
+        function playMysteriousDissonance() {
+            if (!audioCtx || audioCtx.state === 'suspended') return;
+            
+            // Notes aiguës et froides (fréquences dissonantes typiques)
+            const frequencies = [880, 932.33, 1174.66, 1396.91]; 
+            const randomFreq = frequencies[Math.floor(Math.random() * frequencies.length)];
+            
+            let pulseOsc = audioCtx.createOscillator();
+            let pulseGain = audioCtx.createGain();
+            
+            pulseOsc.type = 'sine';
+            pulseOsc.frequency.setValueAtTime(randomFreq, audioCtx.currentTime);
+            
+            // Effet d'écho / Glide linéaire
+            pulseOsc.frequency.exponentialRampToValueAtTime(randomFreq - 50, audioCtx.currentTime + 2.5);
+            
+            pulseGain.gain.setValueAtTime(0, audioCtx.currentTime);
+            pulseGain.gain.linearRampToValueAtTime(0.04, audioCtx.currentTime + 0.5);
+            pulseGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 3.5);
+            
+            pulseOsc.connect(pulseGain);
+            pulseGain.connect(audioCtx.destination);
+            
+            pulseOsc.start();
+            pulseOsc.stop(audioCtx.currentTime + 4);
+        }
+
+        function stopAmbientMusic() {
+            if (ambientGain) {
+                ambientGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1);
+                setTimeout(() => {
+                    if (ambientOsc) ambientOsc.stop();
+                    if (modulationOsc) modulationOsc.stop();
+                }, 1000);
+            }
+        }
+
+        // --- SCRIPT INTERFACE & TIMERS ---
+        function typeLogin() {
+            if (lineIdx < textLines.length) {
+                if (charIdx < textLines[lineIdx].length) {
+                    termElement.innerHTML += textLines[lineIdx].charAt(charIdx);
+                    charIdx++; setTimeout(typeLogin, 10);
+                } else {
+                    termElement.innerHTML += "<br>"; charIdx = 0; lineIdx++;
+                    setTimeout(typeLogin, 150);
+                }
+            } else {
+                document.getElementById("login-status").style.display = "block";
+                setTimeout(() => {
+                    // Démarrage de la musique sur interaction utilisateur validée
+                    startAmbientMusic();
+                    document.getElementById("login-screen").style.display = "none";
+                    document.getElementById("main-interface").style.display = "block";
+                    startEventTimers();
+                }, 1500);
+            }
+        }
+        window.onload = typeLogin;
+
+        function switchPage(pageId) {
+            document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+            if(window.event && window.event.currentTarget) window.event.currentTarget.classList.add('active');
+            document.getElementById(`page-${pageId}`).classList.add('active');
+        }
+
+        let glitchInterval;
+
+        function startEventTimers() {
+            // Déclenchement des alertes et instabilités (Glitches à 2m30)
+            setTimeout(() => {
+                document.getElementById("warning-banner").style.display = "block";
+                glitchInterval = setInterval(triggerRandomGlitchLine, 1500);
+            }, TIME_GLITCH_START);
+
+            // Phase finale d'intrusion (Crash complet à 5m00)
+            setTimeout(() => {
+                clearInterval(glitchInterval);
+                stopAmbientMusic(); // Coupe l'audio normal
+                
+                document.querySelectorAll('.sensitive-data').forEach(el => {
+                    el.innerHTML = "[⚠️ DATA ENCRYPTED & DESTROYED BY RED ROSE v4.7]";
+                    el.className = "corrupted-text";
+                });
+                
+                document.getElementById("fbi-banner").style.borderColor = "var(--hacker-red)";
+                document.getElementById("fbi-banner").style.color = "var(--hacker-red)";
+                document.getElementById("warning-banner").style.background = "black";
+                document.getElementById("warning-banner").style.color = "var(--hacker-red)";
+                document.getElementById("warning-banner").innerHTML = "⚠️ SYSTEM OVERRIDDEN BY RED ROSE ⚠️";
+                
+                setTimeout(() => {
+                    document.getElementById("warning-banner").style.display = "none";
+                    document.getElementById("main-interface").style.display = "none";
+                    document.getElementById("rose-override").style.display = "flex";
+                    typeRoseMessage("What do you looking for , there watching you Special Agent Shad");
+                }, 3500);
+            }, TIME_BEFORE_HACK);
+        }
+
+        function triggerRandomGlitchLine() {
+            if (Math.random() > 0.2) {
+                const lineCount = Math.floor(Math.random() * 3) + 1;
+                document.body.classList.add("glitching-active");
+
+                for (let i = 0; i < lineCount; i++) {
+                    const line = document.createElement("div");
+                    line.className = "glitch-line";
+                    line.style.top = Math.floor(Math.random() * 100) + "vh";
+                    line.style.height = (Math.floor(Math.random() * 4) + 1) + "px";
+                    document.body.appendChild(line);
+
+                    setTimeout(() => { line.remove(); }, Math.random() * 100 + 40);
+                }
+                setTimeout(() => { document.body.classList.remove("glitching-active"); }, 130);
+            }
+        }
+
+        let roseCharIdx = 0;
+        function typeRoseMessage(msg) {
+            if (roseCharIdx < msg.length) {
+                document.getElementById("rose-typing-msg").innerHTML += msg.charAt(roseCharIdx);
+                roseCharIdx++; setTimeout(() => typeRoseMessage(msg), 70);
+            } else {
+                setTimeout(() => {
+                    document.getElementById("rose-flower").classList.add("fading");
+                    setTimeout(() => { triggerComputerShutdown(); }, 3500);
+                }, 3000);
+            }
+        }
+
+        function triggerComputerShutdown() {
+            const shutdownLayer = document.getElementById("shutdown-layer");
+            shutdownLayer.style.display = "flex";
+            setTimeout(() => {
+                shutdownLayer.classList.add("crt-off");
+                document.body.classList.add("screen-off");
+                setTimeout(() => {
+                    shutdownLayer.style.display = "none";
+                    document.getElementById("nosignal-layer").style.display = "flex";
+                }, 400);
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
